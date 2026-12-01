@@ -5,7 +5,8 @@
 
 ///|
 /// A UUID is represented as 16 bytes (128 bits)
-struct Uuid(FixedArray[Byte]) derive(Eq, Compare)
+#derive(Eq, Compare)
+struct Uuid(FixedArray[Byte])
 
 ///|
 /// Keep `Eq` usable through dot syntax on `Uuid` (previously provided by the
@@ -35,6 +36,7 @@ pub extend Uuid with Show::{output}
 
 ///|
 /// UUID variant as defined in RFC 9562
+#derive(Eq, Debug)
 enum Variant {
   /// Reserved for NCS compatibility (0b0xx)
   Ncs
@@ -44,7 +46,7 @@ enum Variant {
   Microsoft
   /// Reserved for future definition (0b111)
   Reserved
-} derive(Eq, Debug)
+}
 
 ///|
 /// Keep `Eq` usable through dot syntax on `Variant` (previously provided by the
@@ -58,6 +60,7 @@ pub extend Variant with @debug.Debug::{to_repr}
 
 ///|
 /// UUID version as defined in RFC 9562
+#derive(Eq, Debug)
 enum Version {
   /// Version 1: Time-based (deprecated)
   V1
@@ -75,7 +78,7 @@ enum Version {
   V7
   /// Version 8: Custom format
   V8
-} derive(Eq, Debug)
+}
 
 ///|
 /// Keep `Eq` usable through dot syntax on `Version` (previously provided by the

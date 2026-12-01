@@ -25,9 +25,10 @@
 ///|
 /// 16 raw bytes. Mostly uniform, sometimes built from bytes that sit on the
 /// variant / version bit boundaries (and nil / max).
+#derive(Debug, Eq)
 priv struct B16 {
   bytes : Array[Byte]
-} derive(Debug, Eq)
+}
 
 ///|
 fn B16::uuid(self : B16) -> @uuidm.Uuid {
@@ -81,7 +82,7 @@ impl @qc.Shrink for B16 with fn shrink(self) {
 /// the surrogate block) and astral characters.
 fn name_char_gen() -> @qc.Generator[Char] {
   @qc.frequency([
-    (8, @qc.char_range('a', 'z')),
+    (8, @qc.char_range('a', 'z', inclusive=true)),
     (2, @qc.elements(['.', '-', '/', ':', '0', '9', ' ', '\u{0}', '\u{7F}'])),
     (2, @qc.elements(['\u{80}', 'é', '\u{7FF}', '\u{800}', '中', '\u{D7FF}'])),
     (1, @qc.elements(['\u{E000}', '\u{FFFD}', '\u{FFFF}'])),
@@ -92,9 +93,10 @@ fn name_char_gen() -> @qc.Generator[Char] {
 
 ///|
 /// A well-formed (surrogate-pair-correct) name.
+#derive(Debug, Eq)
 priv struct Name {
   chars : Array[Char]
-} derive(Debug, Eq)
+}
 
 ///|
 fn Name::text(self : Name) -> String {
@@ -104,7 +106,9 @@ fn Name::text(self : Name) -> String {
 ///|
 impl @qc.Arbitrary for Name with fn arbitrary(size, rs) {
   let gen = @qc.sized(size => {
-    @qc.int_range(0, size + 1).flat_map(n => name_char_gen().array_with_size(n))
+    @qc.int_range(0, size + 1, inclusive=false).flat_map(n => {
+      name_char_gen().array_with_size(n)
+    })
   })
   { chars: gen.run(size, rs), }
 }
@@ -243,20 +247,21 @@ fn remove_hyphens(s : String) -> String {
 ///|
 /// A valid UUID string (hyphenated or simple) and a mutation
 /// that must make it invalid.
+#derive(Debug)
 priv struct Malformed {
   uuid : B16
   simple : Bool
   kind : Int32
   pos : Int32
   ch : Char
-} derive(Debug)
+}
 
 ///|
 impl @qc.Arbitrary for Malformed with fn arbitrary(size, rs) {
   let uuid : B16 = @qc.Arbitrary::arbitrary(size, rs)
   let simple : Bool = @qc.Arbitrary::arbitrary(size, rs)
-  let kind = @qc.int_range(0, 6).run(size, rs)
-  let pos = @qc.int_range(0, 36).run(size, rs)
+  let kind = @qc.int_range(0, 6, inclusive=false).run(size, rs)
+  let pos = @qc.int_range(0, 36, inclusive=false).run(size, rs)
   let ch = @qc.elements([
     'g', 'G', 'z', 'x', ' ', '_', '{', '}', '+', '\u{0}', 'é', '０', '😈',
   ]).run(size, rs)
@@ -316,9 +321,10 @@ fn Malformed::render(self : Malformed) -> String {
 ///|
 /// Strings that look a lot like UUIDs: length 32 or 36 (or close to it),
 /// made of hex digits with the odd hyphen / stray character.
+#derive(Debug)
 priv struct NearUuid {
   chars : Array[Char]
-} derive(Debug)
+}
 
 ///|
 impl @qc.Arbitrary for NearUuid with fn arbitrary(size, rs) {
@@ -336,7 +342,7 @@ impl @qc.Arbitrary for NearUuid with fn arbitrary(size, rs) {
   let len = @qc.frequency([
     (4, @qc.pure(36)),
     (4, @qc.pure(32)),
-    (1, @qc.int_range(0, 40)),
+    (1, @qc.int_range(0, 40, inclusive=false)),
   ]).run(size, rs)
   let chars = c.array_with_size(len).run(size, rs)
   // Put hyphens where they belong in most 36-character candidates.
@@ -825,9 +831,10 @@ test "qc: unpaired surrogates in names are encoded as U+FFFD, like TextEncoder" 
 // ---------------------------------------------------------------------------
 
 ///|
+#derive(Debug)
 priv struct Ts {
   ms : Int64
-} derive(Debug)
+}
 
 ///|
 impl @qc.Arbitrary for Ts with fn arbitrary(size, rs) {
@@ -855,7 +862,7 @@ impl @qc.Arbitrary for Ts with fn arbitrary(size, rs) {
         1640995200000L,
       ]),
     ),
-    (2, @qc.int_range(0, 1000).map(x => x.to_int64())),
+    (2, @qc.int_range(0, 1000, inclusive=false).map(x => x.to_int64())),
   ]).run(size, rs)
   { ms, }
 }
